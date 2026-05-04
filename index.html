@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🐍 贪吃蛇 - 休闲小游戏</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="css/style.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        surface: '#1a1a2e',
+                        card: '#16213e',
+                        accent: '#0f3460',
+                        neon: '#00ff88',
+                        danger: '#ff4757',
+                        gold: '#ffd700',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-surface min-h-screen flex items-center justify-center p-4 font-sans antialiased">
+
+    <!-- 主容器 -->
+    <div class="w-full max-w-5xl flex flex-col lg:flex-row gap-6 items-start">
+
+        <!-- 左侧：游戏区域 -->
+        <div class="flex-1 w-full lg:max-w-[500px]">
+            <!-- 标题栏 -->
+            <div class="flex items-center justify-between mb-4">
+                <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-wide">
+                    <span class="text-neon">🐍</span> 贪吃蛇
+                </h1>
+                <div class="flex gap-3 text-sm">
+                    <div class="bg-card rounded-lg px-3 py-2 text-center">
+                        <div class="text-gray-400 text-xs uppercase tracking-wide">得分</div>
+                        <div id="score" class="text-white font-bold text-xl tabular-nums">0</div>
+                    </div>
+                    <div class="bg-card rounded-lg px-3 py-2 text-center">
+                        <div class="text-gold text-xs uppercase tracking-wide">🏆 最高分</div>
+                        <div id="highScore" class="text-gold font-bold text-xl tabular-nums">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 画布容器 -->
+            <div id="canvasWrapper" class="relative bg-card rounded-2xl p-3 shadow-2xl shadow-black/40 border border-white/5">
+                <canvas id="gameCanvas" class="w-full rounded-xl bg-[#0a0a1a] block"></canvas>
+
+                <!-- 游戏结束叠加层 -->
+                <div id="gameOverlay" class="absolute inset-0 flex flex-col items-center justify-center bg-black/70 rounded-2xl hidden transition-opacity duration-300">
+                    <div id="overlayTitle" class="text-3xl sm:text-4xl font-black text-white mb-2 drop-shadow-lg"></div>
+                    <div id="overlaySubtitle" class="text-gray-300 text-sm sm:text-base mb-6"></div>
+                    <button id="overlayBtn" class="px-8 py-3 bg-neon text-surface font-bold text-lg rounded-full hover:scale-105 active:scale-95 transition-transform shadow-lg shadow-neon/30 cursor-pointer select-none">
+                        开始游戏
+                    </button>
+                </div>
+            </div>
+
+            <!-- 手机端方向键 -->
+            <div id="mobileControls" class="mt-4 grid grid-cols-3 gap-2 sm:hidden select-none">
+                <div></div>
+                <button id="btnUp" class="control-btn rounded-xl bg-card border border-white/10 py-3 flex items-center justify-center active:bg-accent transition-colors cursor-pointer">
+                    <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 3a1 1 0 01.707.293l4 4a1 1 0 01-1.414 1.414L10 5.414l-3.293 3.293a1 1 0 01-1.414-1.414l4-4A1 1 0 0110 3z" clip-rule="evenodd"/></svg>
+                </button>
+                <div></div>
+                <button id="btnLeft" class="control-btn rounded-xl bg-card border border-white/10 py-3 flex items-center justify-center active:bg-accent transition-colors cursor-pointer">
+                    <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M7 10a1 1 0 01.293-.707l4-4a1 1 0 011.414 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4A1 1 0 017 10z" clip-rule="evenodd"/></svg>
+                </button>
+                <button id="btnCenter" class="control-btn rounded-xl bg-accent border border-neon/30 py-3 flex items-center justify-center active:scale-90 transition-transform cursor-pointer">
+                    <span class="text-neon font-bold text-xs">开始</span>
+                </button>
+                <button id="btnRight" class="control-btn rounded-xl bg-card border border-white/10 py-3 flex items-center justify-center active:bg-accent transition-colors cursor-pointer">
+                    <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M13 10a1 1 0 01-.293.707l-4 4a1 1 0 01-1.414-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4A1 1 0 0113 10z" clip-rule="evenodd"/></svg>
+                </button>
+                <div></div>
+                <button id="btnDown" class="control-btn rounded-xl bg-card border border-white/10 py-3 flex items-center justify-center active:bg-accent transition-colors cursor-pointer">
+                    <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 17a1 1 0 01-.707-.293l-4-4a1 1 0 011.414-1.414L10 14.586l3.293-3.293a1 1 0 011.414 1.414l-4 4A1 1 0 0110 17z" clip-rule="evenodd"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- 右侧：信息面板 -->
+        <div class="w-full lg:w-72 flex flex-col gap-4">
+            <!-- 游戏介绍 -->
+            <div class="bg-card rounded-2xl p-5 border border-white/5 shadow-lg">
+                <h2 class="text-white font-bold text-lg mb-3 flex items-center gap-2">
+                    <span>📖</span> 游戏介绍
+                </h2>
+                <p class="text-gray-400 text-sm leading-relaxed">
+                    经典的贪吃蛇小游戏！控制小蛇在方格世界中移动，吃掉发光的<span class="text-neon font-medium">食物</span>来增长身体。越吃越长，越长越难——考验你的反应力与策略！
+                </p>
+            </div>
+
+            <!-- 操作说明 -->
+            <div class="bg-card rounded-2xl p-5 border border-white/5 shadow-lg">
+                <h2 class="text-white font-bold text-lg mb-3 flex items-center gap-2">
+                    <span>🎮</span> 操作说明
+                </h2>
+                <div class="space-y-2 text-sm text-gray-400">
+                    <div class="flex items-center gap-2">
+                        <kbd class="key">↑↓←→</kbd>
+                        <span>方向键移动</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <kbd class="key">W</kbd><kbd class="key">A</kbd><kbd class="key">S</kbd><kbd class="key">D</kbd>
+                        <span>备选按键</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <kbd class="key">Space</kbd>
+                        <span>开始 / 暂停</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs">📱</span>
+                        <span>手机端支持滑屏 / 虚拟按键</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 游戏规则 -->
+            <div class="bg-card rounded-2xl p-5 border border-white/5 shadow-lg">
+                <h2 class="text-white font-bold text-lg mb-3 flex items-center gap-2">
+                    <span>🏅</span> 游戏规则
+                </h2>
+                <ul class="space-y-2 text-sm text-gray-400">
+                    <li class="flex items-start gap-2">
+                        <span class="text-neon mt-0.5">▸</span>
+                        <span>每吃到一个食物 <span class="text-neon font-semibold">+1 分</span></span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="text-neon mt-0.5">▸</span>
+                        <span>每 <span class="text-neon font-semibold">5 分</span> 游戏速度加快一档</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="text-danger mt-0.5">▸</span>
+                        <span>撞到墙壁或自身 → <span class="text-danger font-semibold">游戏结束</span></span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="text-gold mt-0.5">▸</span>
+                        <span>挑战最高分，刷新纪录！</span>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- 难度指示器 -->
+            <div class="bg-card rounded-2xl p-5 border border-white/5 shadow-lg">
+                <h2 class="text-white font-bold text-lg mb-3 flex items-center gap-2">
+                    <span>⚡</span> 当前难度
+                </h2>
+                <div class="flex items-center gap-2">
+                    <div id="difficultyBar" class="flex-1 h-2 bg-surface rounded-full overflow-hidden">
+                        <div id="difficultyFill" class="h-full bg-gradient-to-r from-neon to-gold rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <span id="difficultyLabel" class="text-xs text-gray-400 tabular-nums whitespace-nowrap">Lv.1</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/game.js"></script>
+</body>
+</html>
